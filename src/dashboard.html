@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>quietscribe</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2330;--mute:#6b7280;--line:#e5e7eb;--ok:#15803d;--warn:#b45309;--acc:#4f46e5}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:1000px;margin:0 auto;padding:20px}
+h1{font-size:20px;margin:0}.sub{color:var(--mute);margin:4px 0 16px;word-break:break-all}
+.top{display:flex;justify-content:space-between;align-items:center}
+.top button{margin:0;padding:4px 10px;font-size:12px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.tile .k{color:var(--mute);font-size:12px}.tile .v{font-size:20px;font-weight:600;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grid{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card+.card{margin-top:16px}
+.card h2{font-size:14px;margin:0 0 10px}
+label{display:block;font-size:12px;color:var(--mute);margin:10px 0 4px}
+select,textarea{width:100%;padding:7px;border:1px solid var(--line);border-radius:7px;font:inherit}
+textarea{height:64px;resize:vertical}
+button{background:var(--acc);color:#fff;border:0;border-radius:7px;padding:8px 12px;font:inherit;cursor:pointer;margin-top:10px}
+button.sec{background:#eef2ff;color:var(--acc)}
+.row{display:flex;gap:8px;align-items:center;margin-top:8px}
+.note{font-size:12px;color:var(--mute);margin-top:6px}
+.ok{color:var(--ok)}.warn{color:var(--warn)}
+#lines{max-height:430px;overflow:auto}
+.ln{padding:6px 0;border-bottom:1px solid var(--line)}.ln .t{color:var(--mute);font-size:12px;margin-right:6px}.ln b{margin-right:4px}
+#log{font:12px Consolas,monospace;color:var(--mute);white-space:pre-wrap;max-height:120px;overflow:auto;margin-top:8px}
+.ask{border:2px solid var(--acc);background:#eef2ff;margin-bottom:16px}
+.askmsg{margin-top:6px;font-style:italic}
+/* compact view: a small window next to the meeting */
+body.compact{font-size:12px}
+body.compact main{padding:8px}
+body.compact h1{font-size:14px}
+body.compact .sub,body.compact .note,body.compact #log,body.compact .full{display:none}
+body.compact .tiles{gap:4px;margin:6px 0}
+body.compact .tile{padding:4px 6px;border-radius:6px}
+body.compact .tile .k{font-size:10px}body.compact .tile .v{font-size:12px}
+body.compact .grid{grid-template-columns:minmax(0,1fr);gap:6px}
+body.compact .card{padding:8px;border-radius:7px}
+body.compact .card+.card{margin-top:6px}
+body.compact .card h2{font-size:12px;margin:0 0 4px}
+body.compact .ask{margin-bottom:6px}
+body.compact label{margin:4px 0 2px;font-size:11px}
+body.compact select{padding:3px}
+body.compact button{padding:4px 8px;margin-top:4px;font-size:12px}
+body.compact #lines{max-height:120px}
+body.compact .ln{padding:2px 0}
+</style></head><body class="compact"><main>
+<div class="top"><h1>quietscribe</h1><button class="sec" id="view">Full view</button></div>
+<div class="sub" id="path">Waiting for a meeting</div>
+<div class="tiles">
+ <div class="tile"><div class="k">Status</div><div class="v" id="status">-</div></div>
+ <div class="tile"><div class="k">Source</div><div class="v" id="source">-</div></div>
+ <div class="tile"><div class="k">Language</div><div class="v" id="language">-</div></div>
+ <div class="tile"><div class="k">Lines</div><div class="v" id="count">0</div></div>
+</div>
+<div class="card ask" id="askcard" style="display:none">
+ <b>Post the chat notice to this meeting?</b> <span id="askmeeting"></span>
+ <div class="askmsg" id="askmsg"></div>
+ <button id="ask_yes">Post</button> <button class="sec" id="ask_no">Skip</button>
+</div>
+<div class="grid">
+ <div>
+  <div class="card"><h2>Language</h2>
+   <select id="lang"><option value="tr">Turkish</option><option value="en">English (US)</option></select>
+   <div class="row full"><input type="checkbox" id="auto_language"><span>Apply to Teams when a meeting starts</span></div>
+   <button id="apply">Apply to meeting</button> <button class="sec full" id="check">Read current</button>
+   <div class="note">Teams: changes the spoken language for everyone in the meeting. Whisper uses it too.</div>
+  </div>
+  <div class="card"><h2>Chat notice (Teams)</h2>
+   <label>When I join a meeting</label>
+   <select id="announce_mode"><option value="ask">Ask me here</option><option value="always">Always post</option><option value="off">Never post</option></select>
+   <div class="full"><label>Message (captions only)</label><textarea id="announce_text"></textarea>
+   <label>Message (audio recorded)</label><textarea id="audio_notice_text"></textarea>
+   <button id="save">Save</button></div>
+   <button class="sec" id="sendnow">Post now</button>
+   <div class="note" id="announce_status"></div>
+  </div>
+  <div class="card"><h2>Whisper fallback</h2>
+   <select id="audio_fallback"><option value="off">Off (captions only)</option><option value="no_captions">When captions cannot be read</option><option value="always">Always record audio</option></select>
+   <div class="row full"><input type="checkbox" id="other_apps"><span>Also Zoom, Google Meet, Webex, Slack</span></div>
+   <div class="note">Records what you hear and your microphone, transcribes locally, deletes the audio.</div>
+   <button class="sec full" id="folder">Open notes folder</button>
+  </div>
+ </div>
+ <div class="card"><h2>Live transcript</h2><div id="lines"></div><div id="log"></div></div>
+</div></main>
+<script>
+const $=id=>document.getElementById(id);
+let loaded=false;
+function setView(full){document.body.classList.toggle('compact',!full);$('view').textContent=full?'Compact view':'Full view';localStorage.setItem('qs_view',full?'full':'compact');}
+setView(localStorage.getItem('qs_view')==='full');
+$('view').onclick=()=>setView(document.body.classList.contains('compact'));
+async function post(cmd,body){await fetch('/api/'+cmd,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});refresh();}
+function settings(){return{language:$('lang').value,auto_language:$('auto_language').checked,announce_mode:$('announce_mode').value,
+ announce_text:$('announce_text').value,audio_notice_text:$('audio_notice_text').value,audio_fallback:$('audio_fallback').value,other_apps:$('other_apps').checked};}
+const save=()=>post('settings',settings());
+$('ask_yes').onclick=()=>save().then(()=>post('post_notice'));
+$('ask_no').onclick=()=>post('skip_notice');
+$('apply').onclick=()=>save().then(()=>post('apply_language',{language:$('lang').value}));
+$('check').onclick=()=>post('read_language');
+$('save').onclick=save;
+$('sendnow').onclick=()=>save().then(()=>post('post_notice'));
+$('folder').onclick=()=>post('open_folder');
+['auto_language','announce_mode','audio_fallback','other_apps','lang'].forEach(id=>$(id).onchange=save);
+function esc(s){return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+async function refresh(){
+ const s=await (await fetch('/api/state')).json();
+ $('status').textContent=s.status;$('status').className='v '+(s.status==='in meeting'?'ok':'warn');
+ $('source').textContent=s.source||'-';$('language').textContent=s.language;$('count').textContent=s.count;
+ $('path').textContent=s.path?(s.meeting+' - '+s.path):'Waiting for a meeting';
+ $('announce_status').textContent=s.announce_status||'';
+ const st=s.settings;
+ if(!loaded){$('lang').value=st.language;$('auto_language').checked=st.auto_language;$('announce_mode').value=st.announce_mode;
+  $('announce_text').value=st.announce_text;$('audio_notice_text').value=st.audio_notice_text;$('audio_fallback').value=st.audio_fallback;
+  $('other_apps').checked=st.other_apps;loaded=true;}
+ $('askcard').style.display=s.notice_pending?'block':'none';
+ $('askmeeting').textContent=s.meeting?'('+s.meeting+')':'';
+ $('askmsg').textContent=s.notice_text||'';
+ const box=$('lines'),atEnd=box.scrollTop+box.clientHeight>=box.scrollHeight-10;
+ box.innerHTML=s.lines.map(l=>'<div class="ln"><span class="t">'+l.time+'</span><b>'+esc(l.speaker||'?')+'</b>'+esc(l.text)+'</div>').join('');
+ if(atEnd)box.scrollTop=box.scrollHeight;
+ $('log').textContent=s.log.slice(-6).join('\n');
+}
+refresh();setInterval(refresh,1500);
+</script></body></html>
