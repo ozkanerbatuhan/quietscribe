@@ -1,0 +1,31 @@
+name: Bug report
+description: Something does not work as the README says.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what happened instead. Please leave out names and transcripts of other people.
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: Meeting app, version and UI language
+      placeholder: New Teams 26xxx, English / Google Meet in Edge
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 24H2
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: The lines around the problem from `%APPDATA%\quietscribe\log.txt`. Remove meeting titles and names.
+      render: text
